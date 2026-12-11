@@ -225,6 +225,7 @@ function unitView(n,act){
  ${unitTabs(n,act,p)}
  <section class="panel" id="pn"></section>`;
  if(!VACTS.includes(act)&&vocabLeft(n).length){lockPanel(u);return}
+  if(!isOpen(n,act)){seqLock(u,act);return}
  ({map:vMap,fc:vFc,spell:vSpell,listen:vListen,tf:vTF,match:vMatch,order:vOrder,read:vRead,quiz:vQuiz,gram:vGram,mem:vMem,pick:vPick,tiles:vTiles})[act](u);
 }
 function vMap(u){$('#pn').innerHTML=`<div class="map"><img src="${u.map}" alt="Sơ đồ tư duy Unit ${u.n}"></div><p class="hint">Chạm vào ảnh để mở to. Đọc kỹ phần <b>Lưu ý</b> màu đỏ trước khi làm bài.</p><div class="row" style="margin-top:12px"><button class="btn" type="button" id="seen">Em đã xem xong</button></div>`;
@@ -366,12 +367,16 @@ const VACTS=['map','fc','mem','pick','tiles','spell','listen'];
 function vocabLeft(n){const p=progress[n]||{};const old=ACTS.some(a=>!VACTS.includes(a[0])&&p[a[0]]);return ACTS.filter(a=>VACTS.includes(a[0])&&!p[a[0]]&&!(old&&a[0]==='tiles'))}
 const NXH=(u,a)=>NEXT[a]?`#/u/${u.n}/${NEXT[a]}`:'#/units';
 const NXL=a=>NEXT[a]?('Sang '+NEXTL(a)):'Chọn unit khác';
+function isOpen(n,a){const p=progress[n]||{};if(p[a])return true;const old=ACTS.some(x=>!VACTS.includes(x[0])&&p[x[0]]);for(const x of ACTS){if(x[0]===a)return true;if(!p[x[0]]&&!(old&&['mem','pick','tiles'].includes(x[0])))return false}return true}
+function nextTodo(n){return ACTS.find(a=>!isOpen(n,a[0])||!(progress[n]||{})[a[0]])}
+function seqLock(u,act){const nx=ACTS.find(a=>isOpen(u.n,a[0])&&!(progress[u.n]||{})[a[0]]);const lab=(ACTS.find(a=>a[0]===act)||[act,act])[1];
+ $('#pn').innerHTML=`<div class="lockbox"><div class="big">🔒</div><h2>Bài “${esc(lab)}” đang khoá</h2><p>Em làm <b>lần lượt từng bài</b> nhé. Xong bài trước thì bài sau mới mở.</p>${nx?`<p>Bài em cần làm bây giờ:</p><div class="row"><a class="btn" style="text-decoration:none" href="#/u/${u.n}/${nx[0]}">${esc(nx[1])} →</a></div>`:''}</div>`}
 function unitTabs(n,act,p){const lock=vocabLeft(n).length>0;
- const t=a=>`<a class="tab${a[0]===act?' on':''}${!VACTS.includes(a[0])&&lock?' lk':''}" style="text-decoration:none" href="#/u/${n}/${a[0]}">${!VACTS.includes(a[0])&&lock?'🔒 ':''}${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</a>`;
+ const t=a=>`<a class="tab${a[0]===act?' on':''}${!isOpen(n,a[0])?' lk':''}" style="text-decoration:none" href="#/u/${n}/${a[0]}">${!isOpen(n,a[0])?'🔒 ':''}${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</a>`;
  return `<div class="part"><b>Phần 1 · Từ vựng</b></div><nav class="tabs">${ACTS.filter(a=>VACTS.includes(a[0])).map(t).join('')}</nav>
  <div class="part"><b>Phần 2 · Ngữ pháp</b>${lock?' <small>– làm xong Phần 1 để mở khoá</small>':''}</div><nav class="tabs">${ACTS.filter(a=>!VACTS.includes(a[0])).map(t).join('')}</nav>`}
 function lockPanel(u){const left=vocabLeft(u.n);
- $('#pn').innerHTML=`<div class="lockbox"><div class="big">🔒</div><h2>Phần Ngữ pháp đang khoá</h2><p>Em cần học xong <b>Phần 1 · Từ vựng</b> trước. Còn ${left.length} bài:</p><div class="row">${left.map(a=>`<a class="btn ghost" style="text-decoration:none" href="#/u/${u.n}/${a[0]}">${a[1]}</a>`).join('')}</div></div>`}
+ $('#pn').innerHTML=`<div class="lockbox"><div class="big">🔒</div><h2>Phần Ngữ pháp đang khoá</h2><p>Em cần học xong <b>Phần 1 · Từ vựng</b> trước. Còn ${left.length} bài. Bài em cần làm bây giờ:</p><div class="row">${left.slice(0,1).map(a=>`<a class="btn" style="text-decoration:none" href="#/u/${u.n}/${a[0]}">${a[1]}</a>`).join('')}</div></div>`}
 // Game 1: lật thẻ tìm cặp (tranh ↔ chữ)
 function vMem(u){const V=shuffle(u.vocab.filter(v=>v.img)).slice(0,6);let open=[],busy=false,got=0,miss=0;
  const cards=shuffle(V.flatMap((v,k)=>[{k,img:true},{k,img:false}]));
